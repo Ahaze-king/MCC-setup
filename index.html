@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Marketing Intelligence — Data Pipelines</title>
+<style>
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Salesforce Sans',Arial,sans-serif;
+  font-size:13px;background:#f3f2f2;color:#3e3e3c;min-height:100vh;}
+
+/* ═══════════════════════════════════════
+   TOP NAV
+═══════════════════════════════════════ */
+.topnav{
+  background:#032d60;
+  height:44px;
+  display:flex;align-items:center;
+  padding:0 12px;gap:0;
+  position:sticky;top:0;z-index:10;
+}
+.topnav-brand{
+  display:flex;align-items:center;gap:8px;
+  padding-right:18px;
+  font-size:13px;font-weight:700;color:#fff;
+  flex-shrink:0;
+  border-right:1px solid rgba(255,255,255,.15);
+  margin-right:4px;
+}
+.topnav-brand svg{width:28px;height:28px;}
+.topnav-links{display:flex;height:44px;}
+.topnav-links a{
+  display:flex;align-items:center;
+  padding:0 13px;
+  font-size:12.5px;color:rgba(255,255,255,.82);
+  border-bottom:2px solid transparent;
+  cursor:pointer;white-space:nowrap;text-decoration:none;
+  transition:color .15s;
+}
+.topnav-links a.act{color:#fff;border-bottom-color:#fff;}
+.topnav-links a:hover:not(.act){color:#fff;}
+.topnav-spacer{flex:1;}
+.topnav-icons{display:flex;gap:4px;align-items:center;}
+.topnav-icons button{
+  background:none;border:none;cursor:pointer;
+  color:rgba(255,255,255,.75);
+  width:30px;height:30px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  transition:background .15s;
+}
+.topnav-icons button:hover{background:rgba(255,255,255,.12);}
+.avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:#0176d3;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff;
+  cursor:pointer;margin-left:4px;
+}
+
+/* ═══════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════ */
+.layout{display:flex;min-height:calc(100vh - 44px);}
+.sidebar{
+  width:176px;flex-shrink:0;
+  background:#fff;
+  border-right:1px solid #e5e5e5;
+  padding:12px 0;
+}
+.sidebar-group-label{
+  font-size:10.5px;font-weight:700;
+  color:#706e6b;
+  padding:10px 16px 4px;
+  text-transform:uppercase;letter-spacing:.5px;
+}
+.sidebar a{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 16px;
+  font-size:12.5px;color:#3e3e3c;
+  cursor:pointer;
+  border-left:3px solid transparent;
+  text-decoration:none;
+  transition:background .12s;
+}
+.sidebar a.act{
+  color:#0176d3;background:#e8f4fd;
+  border-left-color:#0176d3;font-weight:600;
+}
+.sidebar a:hover:not(.act){background:#f3f2f2;}
+.sidebar a svg{width:14px;height:14px;flex-shrink:0;opacity:.7;}
+.main{flex:1;padding:20px 24px;overflow:auto;}
+
+/* ═══════════════════════════════════════
+   PAGE HEADER
+═══════════════════════════════════════ */
+.page-header{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+.page-title-row{display:flex;align-items:center;gap:10px;}
+.page-icon{
+  width:32px;height:32px;
+  background:#0176d3;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+}
+.page-icon svg{width:18px;height:18px;}
+.page-title{font-size:22px;font-weight:700;color:#032d60;}
+.btn-new-pipeline{
+  height:34px;padding:0 16px;
+  background:#0176d3;color:#fff;
+  border:none;border-radius:4px;
+  font-size:13px;font-weight:600;
+  cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  transition:background .15s;
+}
+.btn-new-pipeline:hover{background:#0155a1;}
+
+/* ═══════════════════════════════════════
+   TABLE BOX
+═══════════════════════════════════════ */
+.tbox{background:#fff;border:1px solid #e5e5e5;border-radius:6px;overflow:hidden;}
+.tbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;border-bottom:1px solid #f0f0f0;
+}
+.tbar-ct{font-size:12px;color:#706e6b;}
+.srch{
+  display:flex;align-items:center;gap:6px;
+  border:1px solid #dddbda;border-radius:4px;
+  padding:5px 10px;background:#fff;
+}
+.srch input{border:none;outline:none;font-size:12px;width:160px;background:transparent;color:#3e3e3c;}
+.srch svg{width:13px;height:13px;color:#706e6b;flex-shrink:0;}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:#f8f8f8;}
+th{
+  text-align:left;font-size:11.5px;font-weight:700;
+  color:#3e3e3c;padding:8px 12px;
+  border-bottom:1px solid #e5e5e5;
+  white-space:nowrap;cursor:pointer;user-select:none;
+}
+th:hover{background:#f0f0f0;}
+th .sort-icon{color:#aeaeae;margin-left:3px;font-size:9px;}
+td{padding:7px 12px;border-bottom:1px solid #f5f5f5;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:#f8f8f8;}
+.pipeline-name{color:#0176d3;cursor:pointer;font-size:12.5px;font-weight:500;}
+.pipeline-name:hover{text-decoration:underline;}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:600;
+  padding:2px 8px;border-radius:10px;
+}
+.badge-active{background:#e3f5e9;color:#1a6b2a;}
+.badge-inactive{background:#f3f2f2;color:#706e6b;}
+.badge-processing{background:#fff3cd;color:#895a00;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.dot-g{background:#1e7e34;}
+.dot-y{background:#e8a201;}
+.dot-gr{background:#aeaeae;}
+.ok{color:#1e7e34;font-size:12px;display:flex;align-items:center;gap:4px;font-weight:500;}
+.fail{color:#c23934;font-size:12px;font-weight:500;}
+.na{color:#aeaeae;font-size:12px;}
+.ts{font-size:11.5px;color:#3e3e3c;}
+.action-btn{
+  background:none;border:1px solid #dddbda;
+  border-radius:3px;padding:3px 8px;
+  font-size:11px;color:#3e3e3c;cursor:pointer;
+}
+.action-btn:hover{background:#f3f2f2;}
+
+/* ═══════════════════════════════════════
+   MODAL SHARED BASE
+═══════════════════════════════════════ */
+.modal-backdrop{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.48);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;
+  opacity:0;pointer-events:none;
+  transition:opacity .18s;
+}
+.modal-backdrop.open{opacity:1;pointer-events:auto;}
+.modal{
+  background:#fff;
+  border-radius:6px;
+  box-shadow:0 8px 40px rgba(0,0,0,.3);
+  display:flex;flex-direction:column;
+  max-height:92vh;
+  transform:scale(.97);
+  transition:transform .18s;
+  overflow:hidden;
+}
+.modal-backdrop.open .modal{transform:scale(1);}
+.modal-header{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+  padding:18px 52px 16px;
+  border-bottom:1px solid #e5e5e5;
+  flex-shrink:0;
+}
+.modal-title{font-size:17px;font-weight:700;color:#181818;}
+.close-btn{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  width:28px;height:28px;
+  border-radius:50%;
+  background:#0176d3;border:none;
+  color:#fff;font-size:14px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.close-btn:hover{background:#0155a1;}
+.modal-footer{
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:10px;
+  padding:14px 28px;
+  border-top:1px solid #e5e5e5;
+  flex-shrink:0;background:#fff;
+}
+.btn-cancel{
+  height:34px;padding:0 22px;
+  background:#fff;color:#3e3e3c;
+  border:1px solid #dddbda;
+  border-radius:20px;font-size:13px;font-weight:600;
+  cursor:pointer;transition:background .15s;
+}
+.btn-cancel:hover{background:#f4f6f9;}
+.btn-next{
+  height:34px;padding:0 24px;
+  background:#0176d3;color:#fff;
+  border:none;border-radius:20px;
+  font-size:13px;font-weight:600;
+  cursor:pointer;transition:background .15s;
+}
+.btn-next:hover:not(:disabled){background:#0155a1;}
+.btn-next:disabled{background:#c9c7c5;cursor:not-allowed;}
+
+/* ═══════════════════════════════════════
+   STEP 2 — TILES MODAL
+═══════════════════════════════════════ */
+#tilesModal .modal{width:780px;max-width:96vw;}
+.tiles-body{
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:20px 24px 8px;
+  display:grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap:14px;
+  max-height:520px;
+}
+.tile{
+  border:1.5px solid #e0e0e0;
+  border-radius:10px;
+  padding:16px 14px 14px;
+  cursor:pointer;
+  background:#fff;
+  transition:border-color .15s,box-shadow .15s,background .12s;
+  display:flex;
+  flex-direction:row;
+  align-items:flex-start;
+  gap:14px;
+  position:relative;
+}
+.tile:hover{border-color:#0176d3;box-shadow:0 0 0 3px rgba(1,118,211,.09);}
+.tile.selected{border-color:#0176d3;background:#f0f7ff;box-shadow:0 0 0 3px rgba(1,118,211,.15);}
+.tile-icon-wrap{
+  width:54px;height:54px;
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  overflow:hidden;
+  background:#f5f5f5;
+}
+.tile-icon-wrap img{width:100%;height:100%;object-fit:cover;border-radius:10px;}
+.tile-body{flex:1;min-width:0;}
+.tile-name{
+  font-size:13px;font-weight:700;
+  color:#032d60;line-height:1.3;
+  margin-bottom:5px;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+.tile-beta{
+  display:inline-block;
+  background:#f4f6ff;color:#0176d3;
+  font-size:9.5px;font-weight:700;
+  padding:1px 6px;border-radius:4px;
+  letter-spacing:.3px;border:1px solid #c8d8f8;
+}
+.tile-desc{font-size:11.5px;color:#706e6b;line-height:1.5;}
+.tile-check{
+  position:absolute;top:8px;right:8px;
+  width:18px;height:18px;
+  border-radius:50%;
+  background:#0176d3;
+  display:none;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.tile.selected .tile-check{display:flex;}
+.tile-check::after{
+  content:'';
+  width:9px;height:5.5px;
+  border-left:2px solid #fff;
+  border-bottom:2px solid #fff;
+  transform:rotate(-45deg) translate(1px,-1px);
+  display:block;
+}
+
+/* ═══════════════════════════════════════
+   STEP 3 — MCC SETUP MODAL
+═══════════════════════════════════════ */
+#setupModal .modal{width:960px;max-width:96vw;}
+.setup-body{display:flex;flex:1;overflow:hidden;}
+
+/* Steps sidebar */
+.step-sidebar{
+  width:178px;flex-shrink:0;
+  background:#f3f2f2;border-right:1px solid #e5e5e5;
+  padding:24px 0;
+}
+.step-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 20px;user-select:none;
+}
+.step-dot{
+  width:9px;height:9px;border-radius:50%;
+  flex-shrink:0;background:#c9c7c5;
+  transition:background .2s;
+}
+.step-item.stp-done .step-dot{background:#4bca81;}
+.step-item.stp-active .step-dot{background:#0176d3;}
+.step-label{font-size:13px;color:#706e6b;}
+.step-item.stp-active .step-label{color:#0176d3;font-weight:600;}
+.step-item.stp-done .step-label{color:#3e3e3c;}
+.step-divider{width:1px;height:22px;background:#c9c7c5;margin:0 0 0 24px;}
+
+/* Content pane */
+.setup-content{
+  flex:1;overflow-y:auto;
+  padding:28px 36px 24px;
+}
+
+/* Connector header */
+.conn-header{display:flex;align-items:center;gap:14px;margin-bottom:4px;}
+.conn-icon-box{
+  width:44px;height:44px;border-radius:8px;
+  border:1.5px solid #e5e5e5;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;font-size:24px;
+}
+.conn-title{font-size:20px;font-weight:700;color:#032d60;}
+.conn-subtitle{font-size:12.5px;color:#706e6b;margin-top:2px;}
+
+/* Fields */
+.field-section{margin-top:20px;}
+.field-label{
+  font-size:12px;font-weight:600;color:#3e3e3c;
+  margin-bottom:5px;
+  display:flex;align-items:center;gap:3px;
+}
+.req{color:#c23934;font-size:11px;}
+.input,.sel{
+  width:100%;height:34px;
+  padding:0 11px;
+  border:1px solid #dddbda;border-radius:4px;
+  font-size:13px;color:#3e3e3c;background:#fff;
+  outline:none;
+  transition:border-color .15s,box-shadow .15s;
+  appearance:none;-webkit-appearance:none;
+}
+.input:focus,.sel:focus{
+  border-color:#0176d3;
+  box-shadow:0 0 0 3px rgba(1,118,211,.12);
+}
+.sel-wrap{position:relative;flex:1;}
+.sel-wrap::after{
+  content:'';pointer-events:none;
+  position:absolute;right:10px;top:50%;
+  transform:translateY(-50%);
+  border:5px solid transparent;
+  border-top-color:#706e6b;border-bottom:none;
+  margin-top:3px;
+}
+.field-row{display:flex;align-items:flex-end;gap:10px;margin-top:5px;}
+.divider-line{border:none;border-top:1px solid #e5e5e5;margin:20px 0 0;}
+
+/* Buttons */
+.btn-outline{
+  height:34px;padding:0 16px;
+  border-radius:4px;font-size:13px;font-weight:600;
+  cursor:pointer;border:1px solid #0176d3;
+  background:#fff;color:#0176d3;
+  display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;flex-shrink:0;
+  transition:background .15s;
+}
+.btn-outline:hover{background:#e8f4fd;}
+.btn-auth{min-width:136px;justify-content:center;}
+.btn-auth.loading{background:#706e6b;border-color:#706e6b;color:#fff;cursor:wait;}
+.btn-auth.success{background:#4bca81;border-color:#4bca81;color:#fff;cursor:default;}
+
+/* Auth success */
+.auth-ok{
+  display:none;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;color:#1e7e34;margin-top:8px;
+}
+.auth-ok.show{display:flex;}
+.auth-ok .d{width:8px;height:8px;border-radius:50%;background:#4bca81;flex-shrink:0;}
+
+/* Accounts section */
+.accounts-wrap{
+  display:none;flex-direction:column;
+  animation:fadeUp .22s ease;
+}
+.accounts-wrap.show{display:flex;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+
+.accounts-toolbar{display:flex;align-items:center;gap:8px;margin:8px 0;}
+.btn-sm{
+  height:30px;padding:0 14px;
+  border:1px solid #dddbda;border-radius:4px;
+  background:#fff;color:#3e3e3c;
+  font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background .15s;
+}
+.btn-sm:hover{background:#f4f6f9;}
+
+/* Multi-select list */
+.acct-list{
+  border:1px solid #dddbda;border-radius:4px;
+  max-height:220px;overflow-y:auto;background:#fff;
+}
+.acct-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 14px;border-bottom:1px solid #f3f2f2;
+  cursor:pointer;transition:background .1s;user-select:none;
+}
+.acct-item:last-child{border-bottom:none;}
+.acct-item:hover{background:#f8f8f8;}
+.acct-item.sel{background:#e8f4fd;}
+.acct-cb{
+  width:16px;height:16px;
+  border:1.5px solid #aeaeae;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;background:#fff;
+  transition:background .12s,border-color .12s;
+}
+.acct-item.sel .acct-cb{background:#0176d3;border-color:#0176d3;}
+.acct-item.sel .acct-cb::after{
+  content:'';
+  width:9px;height:5px;
+  border-left:2px solid #fff;
+  border-bottom:2px solid #fff;
+  transform:rotate(-45deg) translate(1px,-1px);
+  display:block;
+}
+.acct-name{font-size:13px;color:#3e3e3c;flex:1;}
+.acct-id{font-size:11.5px;color:#706e6b;}
+.sel-count{font-size:11.5px;color:#706e6b;margin-top:6px;min-height:16px;}
+.sel-count span{color:#0176d3;font-weight:600;}
+
+/* Rule badge */
+.rule-badge{
+  display:none;align-items:center;gap:5px;
+  font-size:11.5px;color:#0176d3;font-weight:600;margin-left:6px;
+}
+.rule-badge.show{display:inline-flex;}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-top:18px;}
+.toggle-sw{position:relative;width:40px;height:22px;flex-shrink:0;cursor:pointer;}
+.toggle-sw input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-track{
+  position:absolute;inset:0;
+  background:#c9c7c5;border-radius:22px;
+  transition:background .2s;
+}
+.toggle-track::before{
+  content:'';position:absolute;
+  width:16px;height:16px;border-radius:50%;background:#fff;
+  top:3px;left:3px;
+  transition:transform .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+}
+.toggle-sw input:checked+.toggle-track{background:#0176d3;}
+.toggle-sw input:checked+.toggle-track::before{transform:translateX(18px);}
+.toggle-label{font-size:13px;color:#3e3e3c;}
+
+/* Modal footer (setup) */
+.setup-footer{
+  display:flex;align-items:center;
+  padding:14px 36px;
+  border-top:1px solid #e5e5e5;background:#fff;flex-shrink:0;
+}
+.footer-prev{
+  background:none;border:none;
+  color:#0176d3;font-size:13px;font-weight:600;
+  cursor:pointer;padding:0;
+}
+.footer-prev:hover{text-decoration:underline;}
+.footer-right{margin-left:auto;display:flex;gap:10px;}
+
+/* ═══════════════════════════════════════
+   GLOBAL RULE SUB-MODAL
+═══════════════════════════════════════ */
+.gr-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  display:flex;align-items:center;justify-content:center;
+  z-index:300;
+  opacity:0;pointer-events:none;transition:opacity .16s;
+}
+.gr-backdrop.open{opacity:1;pointer-events:auto;}
+.gr-modal{
+  background:#fff;border-radius:8px;width:420px;max-width:94vw;
+  box-shadow:0 8px 40px rgba(0,0,0,.28);overflow:hidden;
+  transform:scale(.96);transition:transform .16s;
+}
+.gr-backdrop.open .gr-modal{transform:scale(1);}
+.gr-header{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;padding:18px 44px 16px;
+  border-bottom:1px solid #e5e5e5;
+}
+.gr-title{font-size:16px;font-weight:700;color:#181818;}
+.gr-close{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  width:26px;height:26px;border-radius:50%;
+  background:#0176d3;border:none;color:#fff;
+  font-size:14px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.gr-close:hover{background:#0155a1;}
+.gr-body{padding:24px 28px;display:flex;flex-direction:column;gap:16px;}
+.gr-hint{font-size:12px;color:#706e6b;line-height:1.55;margin-top:-4px;}
+.gr-footer{
+  display:flex;justify-content:flex-end;gap:10px;
+  padding:12px 28px 20px;
+}
+.btn-apply{
+  height:34px;padding:0 22px;
+  background:#0176d3;color:#fff;
+  border:none;border-radius:20px;
+  font-size:13px;font-weight:600;cursor:pointer;
+}
+.btn-apply:hover{background:#0155a1;}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{
+  width:14px;height:14px;
+  border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;flex-shrink:0;
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     TOP NAV
+══════════════════════════════════════ -->
+<nav class="topnav">
+  <div class="topnav-brand">
+    <!-- Salesforce cloud -->
+    <svg viewBox="0 0 32 32" fill="none">
+      <path d="M13.2 7.2C14.3 5.9 15.9 5 17.7 5c2.8 0 5.2 1.8 6.1 4.3C24.5 9.1 25.2 9 26 9c2.8 0 5 2.2 5 5s-2.2 5-5 5H8c-2.8 0-5-2.2-5-5 0-2.6 2-4.8 4.5-5C8 6.6 10.4 5 13.2 5c0 .7.1 1.5.0 2.2z" fill="#00A1E0"/>
+    </svg>
+    Marketing Intelligence
+  </div>
+  <div class="topnav-links">
+    <a href="#">Home</a>
+    <a href="#">Goals</a>
+    <a href="#">Marketing Analytics</a>
+    <a href="#" class="act">Data Management</a>
+    <a href="#">Dashboards</a>
+    <a href="#">Reports</a>
+    <a href="#">Semantic Layer</a>
+    <a href="#">Data Model</a>
+  </div>
+  <div class="topnav-spacer"></div>
+  <div class="topnav-icons">
+    <button title="Search">🔍</button>
+    <button title="Notifications">🔔</button>
+    <button title="Help">❓</button>
+    <button title="Settings">⚙️</button>
+  </div>
+  <div class="avatar">AH</div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     LAYOUT
+══════════════════════════════════════ -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-group-label">Data Management</div>
+    <a href="#" class="act">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+      Data Pipelines
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm1 9H7V7h2v4zm0-6H7V3h2v2z"/></svg>
+      Data Enrichment
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 8l2-5h6l2 5-5 5z" opacity=".4"/><path d="M5 8l3-3 3 3-3 3z"/></svg>
+      Patterns
+    </a>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="page-header">
+      <div class="page-title-row">
+        <div class="page-icon">
+          <svg viewBox="0 0 20 20" fill="#fff"><path d="M3 4h14v2H3zm0 4h14v2H3zm0 4h9v2H3z"/></svg>
+        </div>
+        <span class="page-title">Data Pipelines</span>
+      </div>
+      <button class="btn-new-pipeline" onclick="openTiles()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M8 3v10M3 8h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        New Pipeline
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="tbox">
+      <div class="tbar">
+        <span class="tbar-ct">11 items</span>
+        <div class="srch">
+          <svg viewBox="0 0 16 16" fill="none">
+            <circle cx="6.5" cy="6.5" r="4.5" stroke="#706e6b" stroke-width="1.5"/>
+            <path d="M10 10l3 3" stroke="#706e6b" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input type="text" placeholder="Search pipelines…" />
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28px;color:#aeaeae">#</th>
+            <th>Name <span class="sort-icon">▼</span></th>
+            <th>Data Space</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th>Last Run Status</th>
+            <th>Last Run</th>
+            <th>Next Run</th>
+            <th>Last Data Date</th>
+            <th style="width:36px"></th>
+          </tr>
+        </thead>
+        <tbody id="pipelineTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════════
+     STEP 2: TILES MODAL
+══════════════════════════════════════ -->
+<div class="modal-backdrop" id="tilesModal">
+  <div class="modal" style="width:700px;max-width:96vw;">
+    <div class="modal-header">
+      <span class="modal-title">New Data Pipeline</span>
+      <button class="close-btn" onclick="closeTiles()">✕</button>
+    </div>
+
+    <div class="tiles-body" id="tilesGrid">
+      <!-- tiles injected by JS -->
+    </div><!-- /tiles-body -->
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeTiles()">Cancel</button>
+      <button class="btn-next" id="tilesNextBtn" disabled onclick="openSetup()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     STEP 3: MCC SETUP MODAL
+══════════════════════════════════════ -->
+<div class="modal-backdrop" id="setupModal">
+  <div class="modal" style="width:960px;max-width:96vw;max-height:92vh;">
+
+    <div class="modal-header">
+      <span class="modal-title">New Data Pipeline</span>
+      <button class="close-btn" onclick="closeSetup()">✕</button>
+    </div>
+
+    <div class="setup-body" style="flex:1;overflow:hidden;display:flex;">
+
+      <!-- Step sidebar -->
+      <div class="step-sidebar">
+        <div class="step-item stp-done">
+          <div class="step-dot"></div>
+          <span class="step-label">Connection</span>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step-item stp-active">
+          <div class="step-dot"></div>
+          <span class="step-label">Data Sets</span>
+        </div>
+      </div>
+
+      <!-- Setup content -->
+      <div class="setup-content">
+
+        <!-- Connector header (dynamically updated) -->
+        <div class="conn-header">
+          <div class="conn-icon-box" id="setupIcon">🔗</div>
+          <div>
+            <div class="conn-title" id="setupTitle">Connection</div>
+            <div class="conn-subtitle">Select a connection to create your pipeline.</div>
+          </div>
+        </div>
+
+        <!-- Connection selector -->
+        <div class="field-section">
+          <div class="field-label">Connection</div>
+          <div class="field-row">
+            <div class="sel-wrap">
+              <select class="sel">
+                <option value="">Select a connection...</option>
+                <option>Google Ads — Main MCC (871-234-5678)</option>
+                <option>Google Ads — EU MCC (543-876-1234)</option>
+              </select>
+            </div>
+            <button class="btn-outline">+ New Connection</button>
+          </div>
+        </div>
+
+        <hr class="divider-line"/>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:14px;font-weight:700;color:#181818;margin-bottom:2px;">Connection Details</div>
+          <div style="font-size:12px;color:#706e6b;">Complete these fields to set up and authenticate your connection.</div>
+        </div>
+
+        <!-- Connection Name -->
+        <div class="field-section">
+          <div class="field-label">Connection Name <span class="req">*</span></div>
+          <input type="text" class="input" placeholder="Name your connection…"/>
+        </div>
+
+        <!-- Named Credential + Authenticate -->
+        <div class="field-section">
+          <div class="field-label">Named Credential <span class="req">*</span></div>
+          <div class="field-row">
+            <div class="sel-wrap">
+              <select class="sel" id="credSel">
+                <option value="">Select your named credential...</option>
+                <option value="c1">Google_Ads_OAuth_Prod</option>
+                <option value="c2">Google_Ads_OAuth_Dev</option>
+                <option value="c3">Google_Ads_ServiceAccount</option>
+              </select>
+            </div>
+            <button class="btn-outline btn-auth" id="authBtn" onclick="handleAuth()">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M7 10l2.5 2.5L14 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Authenticate
+            </button>
+          </div>
+          <div class="auth-ok" id="authOk">
+            <div class="d"></div>
+            Authenticated successfully — MCC account loaded
+          </div>
+        </div>
+
+        <!-- Accounts (hidden until auth) -->
+        <div class="accounts-wrap" id="accountsWrap">
+
+          <div class="field-label" style="margin-top:20px;">
+            Select Accounts <span class="req">*</span>
+            <span class="rule-badge" id="ruleBadge">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                <path d="M3 8l3 3L13 5" stroke="#0176d3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Rule applied
+            </span>
+          </div>
+
+          <div class="accounts-toolbar">
+            <button class="btn-sm" id="selectAllBtn" onclick="toggleSelectAll()">Select All</button>
+            <button class="btn-sm" onclick="openGlobalRule()">Global Rule</button>
+          </div>
+
+          <div class="acct-list" id="acctList"></div>
+          <div class="sel-count" id="selCount">0 accounts selected</div>
+
+          <div class="toggle-row">
+            <label class="toggle-sw">
+              <input type="checkbox" id="autoConn"/>
+              <div class="toggle-track"></div>
+            </label>
+            <span class="toggle-label">Auto-connect new accounts</span>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="setup-footer">
+      <button class="footer-prev" onclick="backToTiles()">Previous</button>
+      <div class="footer-right">
+        <button class="btn-cancel" onclick="closeSetup()">Cancel</button>
+        <button class="btn-next" id="setupNextBtn" disabled>Next</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     GLOBAL RULE SUB-MODAL
+══════════════════════════════════════ -->
+<div class="gr-backdrop" id="grBackdrop">
+  <div class="gr-modal">
+    <div class="gr-header">
+      <span class="gr-title">Global Rule</span>
+      <button class="gr-close" onclick="closeGR()">✕</button>
+    </div>
+    <div class="gr-body">
+      <div>
+        <div class="field-label">Rule Type <span class="req">*</span></div>
+        <div class="sel-wrap" style="margin-top:5px;">
+          <select class="sel" id="ruleType">
+            <option value="contains">Contains</option>
+            <option value="starts_with">Starts with</option>
+            <option value="ends_with">Ends with</option>
+            <option value="equals">Equals</option>
+            <option value="not_contains">Does not contain</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">Rule Value <span class="req">*</span></div>
+        <input type="text" class="input" id="ruleValue" placeholder="Enter rule value…" style="margin-top:5px;"/>
+      </div>
+      <p class="gr-hint">This rule will automatically select accounts that match the specified criteria.</p>
+    </div>
+    <div class="gr-footer">
+      <button class="btn-cancel" onclick="closeGR()">Cancel</button>
+      <button class="btn-apply" onclick="applyRule()">Apply Rule</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ─── Pipeline table data ─── */
+const PIPELINES = [
+  { name:'FacebookAds_336537030',  space:'default', source:'Meta Ads',               status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:30 AM', nextRun:'6/24/2026', lastData:'6/23/2026' },
+  { name:'LinkedIn_AdsFull_EMI',   space:'default', source:'LinkedIn Ads For EMI',   status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 10:00 AM', nextRun:'6/24/2026', lastData:'6/22/2026' },
+  { name:'Bing_Ads_For_EMI',       space:'default', source:'Bing Ads For EMI',        status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:50 PM', nextRun:'6/24/2026', lastData:'6/22/2026' },
+  { name:'Banking_DND_TS_8_Bank_…',space:'default', source:'Total Connect',           status:'Active',     lastStatus:'Success', lastRun:'7/21/2025 08:43 AM', nextRun:'7/22/2026', lastData:'—'         },
+  { name:'GoogAds_1861477133',     space:'default', source:'Google Ads',              status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:30 PM', nextRun:'6/24/2026', lastData:'6/23/2026' },
+  { name:'YoutubeAds_1861482985',  space:'default', source:'YouTube Ads For EMI',     status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:30 PM', nextRun:'6/24/2026', lastData:'6/23/2026' },
+  { name:'Meta_ads_1871779895',    space:'default', source:'Meta Ads',               status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 10:14 AM', nextRun:'6/24/2026', lastData:'6/23/2026' },
+  { name:'Banking_DND_TS_8_bank_…',space:'default', source:'Total Connect',           status:'Active',     lastStatus:'N/A',     lastRun:'7/21/2025 11:39 AM', nextRun:'7/22/2026', lastData:'—'         },
+  { name:'Intel9_360087377',       space:'default', source:'Tableau',                 status:'N/A',        lastStatus:'N/A',     lastRun:'—',                  nextRun:'—',         lastData:'—'         },
+  { name:'META_ADS_NEW_1875236_…', space:'default', source:'Meta Ads',               status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:14 AM', nextRun:'6/24/2026', lastData:'—'         },
+  { name:'Google_Ads_23_186148385',space:'default', source:'Google Ads',              status:'Active',     lastStatus:'Success', lastRun:'6/23/2025 12:06 AM', nextRun:'6/24/2026', lastData:'6/23/2026' },
+];
+
+function statusBadge(s){
+  if(s==='Active')  return `<span class="badge badge-active"><span class="dot dot-g"></span>Active</span>`;
+  if(s==='N/A')     return `<span class="na">—</span>`;
+  return `<span class="badge badge-inactive">${s}</span>`;
+}
+function runStatus(s){
+  if(s==='Success') return `<span class="ok"><span class="dot dot-g"></span>Success</span>`;
+  if(s==='N/A')     return `<span class="na">—</span>`;
+  return `<span class="fail">${s}</span>`;
+}
+
+(function buildTable(){
+  const tbody = document.getElementById('pipelineTableBody');
+  PIPELINES.forEach((p,i)=>{
+    tbody.innerHTML+=`<tr>
+      <td style="color:#c9c7c5;font-size:11px;">${i+1}</td>
+      <td><span class="pipeline-name">${p.name}</span></td>
+      <td class="ts">${p.space}</td>
+      <td class="ts">${p.source}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td>${runStatus(p.lastStatus)}</td>
+      <td class="ts">${p.lastRun}</td>
+      <td class="ts">${p.nextRun}</td>
+      <td class="ts">${p.lastData}</td>
+      <td><button class="action-btn">⋯</button></td>
+    </tr>`;
+  });
+})();
+
+/* ─── Tile data (matching hjanowski.github.io/MCC exactly) ─── */
+const TILES = [
+  { id:'google-ads',     name:'Google Ads',                   beta:false, desc:'Ingest campaign delivery and conversion data from Google Ads.',                       setupTitle:'Google Ads MCC Connection',           icon: googleAdsIcon() },
+  { id:'meta-ads',       name:'Meta Ads',                     beta:false, desc:'Ingest campaign delivery and conversion data from Meta Ads.',                         setupTitle:'Meta Ads Connection',                 icon: metaIcon() },
+  { id:'line-ads',       name:'Line Ads',                     beta:false, desc:'Ingest data for Marketing Intelligence from Line Ads.',                               setupTitle:'Line Ads Connection',                 icon: lineIcon() },
+  { id:'linkedin-ads',   name:'LinkedIn Ads',                 beta:false, desc:'Ingest data for Marketing Intelligence from LinkedIn Ads.',                           setupTitle:'LinkedIn Ads Connection',             icon: linkedinIcon() },
+  { id:'linkedin-co',    name:'LinkedIn Company',             beta:false, desc:'Ingest data for Marketing Intelligence from LinkedIn Company.',                       setupTitle:'LinkedIn Company Connection',         icon: linkedinIcon() },
+  { id:'ms-ads',         name:'Microsoft Advertising for MI', beta:false, desc:'Ingest data for Marketing Intelligence from Microsoft Advertising.',                  setupTitle:'Microsoft Advertising Connection',    icon: microsoftIcon() },
+  { id:'outbrain',       name:'Outbrain for MI',              beta:false, desc:'Ingest data for Marketing Intelligence from Outbrain.',                               setupTitle:'Outbrain Connection',                 icon: outbrainIcon() },
+  { id:'pinterest',      name:'Pinterest Ads for MI',         beta:true,  desc:'Ingest data for Marketing Intelligence from Pinterest Ads.',                          setupTitle:'Pinterest Ads Connection',            icon: pinterestIcon() },
+  { id:'reddit',         name:'Reddit Ads for MI',            beta:true,  desc:'Ingest campaign delivery and conversion data from Reddit Ads.',                       setupTitle:'Reddit Ads Connection',               icon: redditIcon() },
+  { id:'snapchat',       name:'Snapchat Ads for MI',          beta:true,  desc:'Ingest data for Marketing Intelligence from Snapchat Ads.',                           setupTitle:'Snapchat Ads Connection',             icon: snapchatIcon() },
+  { id:'taboola',        name:'Taboola for MI',               beta:false, desc:'Ingest data for Marketing Intelligence from Taboola.',                                setupTitle:'Taboola Connection',                  icon: taboolaIcon() },
+  { id:'tradedesk',      name:'The Trade Desk for MI',        beta:false, desc:'Ingest data for Marketing Intelligence from The Trade Desk.',                         setupTitle:'The Trade Desk Connection',           icon: tradedeskIcon() },
+  { id:'tiktok',         name:'TikTok Ads for MI',            beta:false, desc:'Ingest data for Marketing Intelligence from TikTok Ads.',                             setupTitle:'TikTok Ads Connection',               icon: tiktokIcon() },
+  { id:'x-ads',          name:'X Ads for MI',                 beta:false, desc:'Ingest data for Marketing Intelligence from X Ads.',                                  setupTitle:'X Ads Connection',                    icon: xIcon() },
+  { id:'youtube-ads',    name:'YouTube Ads for MI',           beta:false, desc:'Ingest data for Marketing Intelligence from YouTube Ads.',                            setupTitle:'YouTube Ads Connection',              icon: youtubeIcon() },
+  { id:'youtube-ins',    name:'YouTube Insights for MI',      beta:false, desc:'Ingest data for Marketing Intelligence from YouTube Analytics API.',                  setupTitle:'YouTube Insights Connection',          icon: youtubeIcon() },
+];
+
+/* ── SVG icon helpers ── */
+function googleAdsIcon(){return`<svg viewBox="0 0 48 48" width="54" height="54"><rect width="48" height="48" rx="10" fill="#fff"/><path d="M7 36 L24 8 L41 36 Z" fill="none" stroke="#FBBC04" stroke-width="5" stroke-linejoin="round"/><circle cx="7" cy="36" r="6" fill="#34A853"/><circle cx="41" cy="36" r="6" fill="#4285F4"/></svg>`;}
+function metaIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#1877F2"/><path d="M27 18c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm3.6 14.4h-2.4v-7.2h-2.4v-2.4h4.8v9.6z" fill="white"/><path d="M20 18c-2.76 0-5 2.24-5 5v8h3v-8c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v8h3v-8c0-2.76-2.24-5-5-5H20z" fill="white"/></svg>`;}
+function lineIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#06C755"/><text x="27" y="34" text-anchor="middle" font-size="22" font-weight="900" fill="white" font-family="Arial">L</text></svg>`;}
+function linkedinIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#0A66C2"/><rect x="14" y="22" width="7" height="20" fill="white"/><circle cx="17.5" cy="16" r="4" fill="white"/><path d="M28 22h6.5v2.8s1.5-3.3 6.5-3.3c5.5 0 7 4 7 9v11.5h-7V32c0-2.5-.5-5-3-5s-3.5 2.5-3.5 5v10H28V22z" fill="white"/></svg>`;}
+function microsoftIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#00A4EF"/><rect x="13" y="13" width="13" height="13" fill="#F25022"/><rect x="28" y="13" width="13" height="13" fill="#7FBA00"/><rect x="13" y="28" width="13" height="13" fill="#00A4EF"/><rect x="28" y="28" width="13" height="13" fill="#FFB900"/></svg>`;}
+function outbrainIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#FF6035"/><text x="27" y="35" text-anchor="middle" font-size="26" font-weight="900" fill="white" font-family="Arial">O</text></svg>`;}
+function pinterestIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#E60023"/><path d="M27 10C17.6 10 10 17.6 10 27c0 7.2 4.4 13.4 10.8 16-.1-1.3-.3-3.3.1-4.7.4-1.3 2.4-10.2 2.4-10.2s-.6-1.2-.6-3.1c0-2.9 1.7-5.1 3.8-5.1 1.8 0 2.7 1.4 2.7 3 0 1.8-1.2 4.6-1.8 7.1-.5 2.1 1.1 3.8 3.2 3.8 3.8 0 6.4-4.9 6.4-10.7 0-4.4-2.9-7.6-8.1-7.6-5.9 0-9.5 4.4-9.5 9.4 0 1.7.5 2.9 1.3 3.9.4.5.4.7.3 1.2-.1.4-.4 1.4-.5 1.7-.2.6-.6.8-1.2.5-3.2-1.3-4.7-5-4.7-9.1 0-6.7 5.6-14.7 16.8-14.7 8.9 0 14.8 6.4 14.8 13.4 0 8.9-5 15.5-12.2 15.5-2.4 0-4.8-1.3-5.6-2.8l-1.6 6.1c-.5 2-2 4.5-3 6 1.1.3 2.3.5 3.4.5 9.4 0 17-7.6 17-17C44 17.6 36.4 10 27 10z" fill="white"/></svg>`;}
+function redditIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#FF4500"/><circle cx="27" cy="28" r="11" fill="white"/><circle cx="21" cy="27" r="2" fill="#FF4500"/><circle cx="33" cy="27" r="2" fill="#FF4500"/><path d="M21 33 Q27 37 33 33" stroke="#FF4500" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="27" cy="16" r="3" fill="white"/><line x1="27" y1="19" x2="27" y2="25" stroke="white" stroke-width="2"/><circle cx="37" cy="20" r="3" fill="#FF4500" stroke="white" stroke-width="1.5"/><circle cx="17" cy="20" r="3" fill="#FF4500" stroke="white" stroke-width="1.5"/></svg>`;}
+function snapchatIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#FFFC00"/><path d="M27 12c-5 0-9 4.5-9 10v1.5c-.8.4-1.5 1.2-1.5 2.2 0 1.3 1 2.3 2.3 2.3.1 0 .2 0 .3-.1-.7 1.5-1.9 2.8-3.6 3.5-.3.1-.5.4-.4.8.3 1.5 3 2 4.9 2.3.2.5.5 1 1.2 1.2 1.5.4 3.4-.7 6.8-.7s5.3 1.1 6.8.7c.7-.2 1-.7 1.2-1.2 1.9-.3 4.6-.8 4.9-2.3.1-.4-.1-.7-.4-.8-1.7-.7-2.9-2-3.6-3.5.1 0 .2.1.3.1 1.3 0 2.3-1 2.3-2.3 0-1-.7-1.8-1.5-2.2V22c0-5.5-4-10-9-10z" fill="#111"/></svg>`;}
+function taboolaIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#003EFF"/><text x="27" y="35" text-anchor="middle" font-size="22" font-weight="900" fill="white" font-family="Arial">T</text></svg>`;}
+function tradedeskIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#000"/><text x="27" y="35" text-anchor="middle" font-size="16" font-weight="900" fill="white" font-family="Arial">TTD</text></svg>`;}
+function tiktokIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#010101"/><path d="M38 20.5c-2.3-.1-4.3-1.3-5.5-3.2v14c0 4.1-3.3 7.4-7.4 7.4s-7.4-3.3-7.4-7.4 3.3-7.4 7.4-7.4c.3 0 .6 0 .9.1v4.1c-.3-.1-.6-.1-.9-.1-1.8 0-3.3 1.5-3.3 3.3s1.5 3.3 3.3 3.3 3.3-1.5 3.3-3.3V13h4.1c.5 3.2 3 5.6 6.1 5.9v1.6" fill="white" transform="translate(-2,0)"/></svg>`;}
+function xIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#000"/><path d="M14 14h7.5L27 22l5.8-8H40L31 28l10 12h-7.8L27 32l-6.5 8H13l9.5-12.5L14 14z" fill="white"/></svg>`;}
+function youtubeIcon(){return`<svg viewBox="0 0 54 54" width="54" height="54"><rect width="54" height="54" rx="10" fill="#FF0000"/><path d="M39 21.5s-.4-2.5-1.5-3.5c-1.5-1.5-3.1-1.5-3.8-1.6C29.7 16 27 16 27 16s-2.7 0-6.7.4c-.7.1-2.3.1-3.8 1.6-1.1 1-1.5 3.5-1.5 3.5S15 24.3 15 27v2.3c0 2.7.5 5.5.5 5.5s.4 2.5 1.5 3.5c1.5 1.5 3.4 1.4 4.2 1.5C23.5 40 27 40 27 40s2.7 0 6.7-.4c.7-.1 2.3-.1 3.8-1.6 1.1-1 1.5-3.5 1.5-3.5s.5-2.7.5-5.5V27c0-2.7-.5-5.5-.5-5.5zM24 31.5v-9l8 4.5-8 4.5z" fill="white"/></svg>`;}
+
+/* ─── Render tiles grid ─── */
+function buildTiles(){
+  const grid = document.getElementById('tilesGrid');
+  grid.innerHTML = '';
+  TILES.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.dataset.id = t.id;
+    div.onclick = () => selectTile(div);
+    div.innerHTML = `
+      <div class="tile-check"></div>
+      <div class="tile-icon-wrap">${t.icon}</div>
+      <div class="tile-body">
+        <div class="tile-name">${t.name}${t.beta?'<span class="tile-beta">Beta</span>':''}</div>
+        <div class="tile-desc">${t.desc}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+buildTiles();
+
+/* ─── Tile selection ─── */
+let selectedTile = null;
+
+function selectTile(el){
+  document.querySelectorAll('.tile').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTile = el.dataset.id;
+  document.getElementById('tilesNextBtn').disabled = false;
+}
+
+function openTiles(){
+  document.getElementById('tilesModal').classList.add('open');
+}
+function closeTiles(){
+  document.getElementById('tilesModal').classList.remove('open');
+}
+function openSetup(){
+  closeTiles();
+  // Update setup header based on selected tile
+  const tile = TILES.find(t=>t.id===selectedTile) || { icon:'🔗', setupTitle:'Connection' };
+  document.getElementById('setupIcon').innerHTML = tile.icon;
+  document.getElementById('setupIcon').style.cssText = 'width:44px;height:44px;border-radius:8px;border:none;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;background:transparent;';
+  document.getElementById('setupTitle').textContent = tile.setupTitle;
+  // Reset auth state
+  resetAuth();
+  document.getElementById('setupModal').classList.add('open');
+}
+function closeSetup(){
+  document.getElementById('setupModal').classList.remove('open');
+}
+function backToTiles(){
+  closeSetup();
+  openTiles();
+}
+
+/* ─── Accounts ─── */
+const ACCOUNTS = [
+  { id:'123-456-7890', name:'North America — US Market' },
+  { id:'987-654-3210', name:'Europe — UK Market' },
+  { id:'456-789-1230', name:'Asia Pacific — Japan Market' },
+  { id:'789-123-4560', name:'Europe — Germany Market' },
+  { id:'321-654-9870', name:'Latin America — Brazil Market' },
+  { id:'147-258-3690', name:'Asia Pacific — Australia Market' },
+  { id:'258-369-1470', name:'Middle East — UAE Market' },
+  { id:'369-147-2580', name:'North America — Canada Market' },
+  { id:'741-852-9630', name:'Asia Pacific — Singapore Market' },
+  { id:'852-963-7410', name:'Europe — France Market' },
+];
+let selected = new Set();
+let authenticated = false;
+
+function renderAccounts(){
+  const list = document.getElementById('acctList');
+  list.innerHTML='';
+  ACCOUNTS.forEach(a=>{
+    const isSel = selected.has(a.id);
+    const div = document.createElement('div');
+    div.className = 'acct-item'+(isSel?' sel':'');
+    div.dataset.id = a.id;
+    div.innerHTML=`<div class="acct-cb"></div>
+      <span class="acct-name">${a.name}</span>
+      <span class="acct-id">(${a.id})</span>`;
+    div.onclick=()=>toggleAcct(a.id);
+    list.appendChild(div);
+  });
+  updateCount();
+}
+function toggleAcct(id){
+  selected.has(id)?selected.delete(id):selected.add(id);
+  renderAccounts();
+  updateSetupNext();
+}
+function toggleSelectAll(){
+  const btn = document.getElementById('selectAllBtn');
+  if(selected.size===ACCOUNTS.length){
+    selected.clear();
+    btn.textContent='Select All';
+  } else {
+    ACCOUNTS.forEach(a=>selected.add(a.id));
+    btn.textContent='Deselect All';
+  }
+  renderAccounts();
+  updateSetupNext();
+}
+function updateCount(){
+  const n = selected.size;
+  const el = document.getElementById('selCount');
+  el.innerHTML = n===0 ? '0 accounts selected' : `<span>${n}</span> account${n===1?'':'s'} selected`;
+  const btn = document.getElementById('selectAllBtn');
+  if(btn) btn.textContent = n===ACCOUNTS.length?'Deselect All':'Select All';
+}
+function updateSetupNext(){
+  document.getElementById('setupNextBtn').disabled = !(authenticated && selected.size>0);
+}
+
+/* ─── Auth ─── */
+function resetAuth(){
+  authenticated = false;
+  selected.clear();
+  const btn = document.getElementById('authBtn');
+  btn.className='btn-outline btn-auth';
+  btn.disabled=false;
+  btn.innerHTML=`<svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+    <circle cx="10" cy="10" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+    <path d="M7 10l2.5 2.5L14 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg> Authenticate`;
+  document.getElementById('authOk').classList.remove('show');
+  document.getElementById('accountsWrap').classList.remove('show');
+  document.getElementById('ruleBadge').classList.remove('show');
+  document.getElementById('setupNextBtn').disabled=true;
+  document.getElementById('credSel').value='';
+}
+
+function handleAuth(){
+  const cred = document.getElementById('credSel').value;
+  if(!cred){
+    const s = document.getElementById('credSel');
+    s.style.borderColor='#c23934';s.style.boxShadow='0 0 0 3px rgba(194,57,52,.12)';
+    setTimeout(()=>{s.style.borderColor='';s.style.boxShadow='';},2000);
+    return;
+  }
+  const btn = document.getElementById('authBtn');
+  btn.className='btn-outline btn-auth loading';
+  btn.innerHTML='<div class="spinner"></div> Authenticating…';
+  btn.disabled=true;
+
+  setTimeout(()=>{
+    authenticated=true;
+    btn.className='btn-outline btn-auth success';
+    btn.innerHTML=`<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M3 8l3 3L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg> Authenticated`;
+    document.getElementById('authOk').classList.add('show');
+    document.getElementById('accountsWrap').classList.add('show');
+    renderAccounts();
+    updateSetupNext();
+  },1800);
+}
+
+/* ─── Global Rule ─── */
+function openGlobalRule(){ document.getElementById('grBackdrop').classList.add('open'); }
+function closeGR(){ document.getElementById('grBackdrop').classList.remove('open'); }
+
+function applyRule(){
+  const type  = document.getElementById('ruleType').value;
+  const value = document.getElementById('ruleValue').value.trim();
+  if(!value){
+    const v=document.getElementById('ruleValue');
+    v.style.borderColor='#c23934';v.style.boxShadow='0 0 0 3px rgba(194,57,52,.12)';
+    setTimeout(()=>{v.style.borderColor='';v.style.boxShadow='';},1800);
+    return;
+  }
+  selected.clear();
+  ACCOUNTS.forEach(a=>{
+    const h=a.name.toLowerCase(), n=value.toLowerCase();
+    let m=false;
+    if(type==='contains')     m=h.includes(n);
+    if(type==='starts_with')  m=h.startsWith(n);
+    if(type==='ends_with')    m=h.endsWith(n);
+    if(type==='equals')       m=h===n;
+    if(type==='not_contains') m=!h.includes(n);
+    if(m) selected.add(a.id);
+  });
+  renderAccounts();
+  updateSetupNext();
+  document.getElementById('ruleBadge').classList.add('show');
+  closeGR();
+}
+
+/* ─── Close on backdrop click ─── */
+document.getElementById('grBackdrop').addEventListener('click',function(e){if(e.target===this)closeGR();});
+document.getElementById('tilesModal').addEventListener('click',function(e){if(e.target===this)closeTiles();});
+document.getElementById('setupModal').addEventListener('click',function(e){if(e.target===this)closeSetup();});
+</script>
+</body>
+</html>
